@@ -1,0 +1,118 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\LessonProgressFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * A student's best results in one lesson over all practice attempts. The number of correct answers and the score each
+ * keep their own best value, so doing the practice again never lowers either of them.
+ *
+ * @property-read int $percent
+ */
+#[Fillable(['user_id', 'lesson_id', 'correct_count', 'total_questions', 'score', 'duration_seconds', 'completed_at'])]
+class LessonProgress extends Model
+{
+    /** @use HasFactory<LessonProgressFactory> */
+    use HasFactory;
+
+    /**
+     * The table associated with the model.
+     *
+     * @var string
+     */
+    protected $table = 'lesson_progress';
+
+    /**
+     * The model's default values for attributes.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'correct_count' => 0,
+        'total_questions' => 0,
+    ];
+
+    /**
+     * Take over the results of an attempt where they are better. Must run inside a transaction.
+     */
+    public static function recordAttempt(PracticeAttempt $attempt): self
+    {
+        $key = $attempt->only(['user_id', 'lesson_id']);
+        static::query()->createOrFirst($key);
+        $progress = static::query()->where($key)->lockForUpdate()->sole();
+
+        if ($attempt->correct_count * max(1, $progress->total_questions) >= $progress->correct_count * $attempt->total_questions) {
+            $progress->correct_count = $attempt->correct_count;
+            $progress->total_questions = $attempt->total_questions;
+        }
+
+        if ($progress->score === null || $attempt->score > $progress->score) {
+            $progress->score = $attempt->score;
+            $progress->duration_seconds = $attempt->duration_seconds;
+        }
+
+        $progress->completed_at ??= $attempt->completed_at;
+
+        $progress->save();
+
+        return $progress;
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return BelongsTo<Lesson, $this>
+     */
+    public function lesson(): BelongsTo
+    {
+        return $this->belongsTo(Lesson::class);
+    }
+
+    public function isDone(): bool
+    {
+        return $this->completed_at !== null;
+    }
+
+    /**
+     * Get the share of correct answers, from 0 to 100.
+     *
+     * @return Attribute<int, never>
+     */
+    protected function percent(): Attribute
+    {
+        return Attribute::get(fn (): int => self::percentOf($this->correct_count, $this->total_questions));
+    }
+
+    public static function percentOf(int $correctCount, int $totalQuestions): int
+    {
+        return $totalQuestions > 0 ? min(100, intdiv($correctCount * 100, $totalQuestions)) : 0;
+    }
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'correct_count' => 'integer',
+            'total_questions' => 'integer',
+            'score' => 'float',
+            'duration_seconds' => 'integer',
+            'completed_at' => 'datetime',
+        ];
+    }
+}

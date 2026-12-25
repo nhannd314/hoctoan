@@ -1,0 +1,51 @@
+/* Học Toán Pro: component bằng CSS thuần, dùng được trong Blade/HTML. Cần các biến token (tokens.css). */
+[class^="htp-"],[class*=" htp-"]{box-sizing:border-box}
+/* Nhóm màu: gắn cùng component, ví dụ class="htp-btn htp-is-success" */
+.htp-is-primary{--c:var(--primary);--c-hover:var(--primary-hover);--c-bg:var(--primary-bg);--c-border:var(--primary-border);--c-text:var(--primary-text);--c-on:var(--on-primary)}
+.htp-is-secondary{--c:var(--secondary);--c-hover:var(--secondary-hover);--c-bg:var(--secondary-bg);--c-border:var(--secondary-border);--c-text:var(--secondary-text);--c-on:var(--on-secondary)}
+.htp-is-success{--c:var(--success);--c-hover:var(--success-hover);--c-bg:var(--success-bg);--c-border:var(--success-border);--c-text:var(--success-text);--c-on:var(--on-success)}
+.htp-is-warning{--c:var(--warning);--c-hover:var(--warning-hover);--c-bg:var(--warning-bg);--c-border:var(--warning-border);--c-text:var(--warning-text);--c-on:var(--on-warning)}
+.htp-is-danger{--c:var(--danger);--c-hover:var(--danger-hover);--c-bg:var(--danger-bg);--c-border:var(--danger-border);--c-text:var(--danger-text);--c-on:var(--on-danger)}
+.htp-is-info{--c:var(--info);--c-hover:var(--info-hover);--c-bg:var(--info-bg);--c-border:var(--info-border);--c-text:var(--info-text);--c-on:var(--on-info)}
+.htp-icon{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.htp-btn:focus-visible,.htp-answer:has(input:focus-visible),.htp-field input:focus-visible{outline:3px solid var(--primary);outline-offset:3px}
+
+.htp-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);min-height:52px;padding:var(--space-3) var(--space-6);border:2px solid var(--c);border-radius:var(--radius-md);background:var(--c);color:var(--c-on);font:600 18px/26px var(--font-sans);text-decoration:none;cursor:pointer}
+.htp-btn:hover,.htp-btn:active{background:var(--c-hover);border-color:var(--c-hover)}
+.htp-btn--outline{background:var(--surface);border-color:var(--c-text);color:var(--c-text)}
+.htp-btn--outline:hover,.htp-btn--outline:active{background:var(--c-bg);border-color:var(--c-text)}
+.htp-btn:disabled{background:var(--surface-muted);border-color:var(--border);color:var(--ink-muted);cursor:not-allowed}
+
+.htp-alert{display:flex;gap:var(--space-3);padding:var(--space-4);border:2px solid var(--c-border);border-radius:var(--radius-md);background:var(--c-bg);color:var(--ink);font:400 18px/28px var(--font-sans)}
+.htp-alert .htp-icon{margin-top:2px;color:var(--c-text)}
+.htp-alert__title{display:block;font-weight:600;color:var(--c-text)}
+
+.htp-badge{display:inline-flex;align-items:center;gap:var(--space-1);padding:2px var(--space-3);border:2px solid var(--c-border);border-radius:var(--radius-full);background:var(--c-bg);color:var(--c-text);font:600 15px/24px var(--font-sans)}
+.htp-badge--solid{background:var(--c);border-color:var(--c);color:var(--c-on)}
+
+.htp-answer{position:relative;display:flex;align-items:center;gap:var(--space-3);min-height:64px;padding:var(--space-3) var(--space-4);border:2px solid var(--border-strong);border-radius:var(--radius-md);background:var(--surface);color:var(--ink);font:600 20px/28px var(--font-sans);cursor:pointer}
+.htp-answer input{position:absolute;opacity:0;width:100%;height:100%;inset:0;margin:0;cursor:inherit}
+.htp-answer__key{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:var(--radius-sm);background:var(--surface-muted);color:var(--ink)}
+.htp-answer .htp-icon{margin-left:auto}
+.htp-answer:hover{background:var(--surface-muted)}
+.htp-answer:not(.is-correct,.is-wrong):has(input:checked){border-color:var(--primary);background:var(--primary-bg)}
+.htp-answer:not(.is-correct,.is-wrong):has(input:checked) .htp-answer__key{background:var(--primary);color:var(--on-primary)}
+.htp-answer.is-correct,.htp-answer.is-wrong{cursor:default}
+.htp-answer.is-correct{border-color:var(--success);background:var(--success-bg);color:var(--success-text)}
+.htp-answer.is-correct .htp-answer__key{background:var(--success);color:var(--on-success)}
+.htp-answer.is-wrong{border-color:var(--danger);background:var(--danger-bg);color:var(--danger-text)}
+.htp-answer.is-wrong .htp-answer__key{background:var(--danger);color:var(--on-danger)}
+
+.htp-field{display:inline-flex;flex-direction:column;gap:var(--space-2);color:var(--ink);font:400 18px/26px var(--font-sans)}
+.htp-field__row{display:flex;align-items:center;gap:var(--space-3);font:600 44px/60px var(--font-sans);white-space:nowrap}
+.htp-field input{width:112px;height:72px;padding:0 var(--space-2);border:2px solid var(--border-strong);border-radius:var(--radius-md);background:var(--surface);color:var(--ink);font:600 40px/60px var(--font-sans);text-align:center}
+.htp-field__note{display:flex;align-items:center;gap:var(--space-2);font-weight:600}
+.htp-field.is-correct input{border-color:var(--success);background:var(--success-bg)}
+.htp-field.is-correct .htp-field__note{color:var(--success-text)}
+.htp-field.is-wrong input{border-color:var(--danger);background:var(--danger-bg)}
+.htp-field.is-wrong .htp-field__note{color:var(--danger-text)}
+
+.htp-progress{color:var(--ink);font:600 18px/26px var(--font-sans)}
+.htp-progress__head{display:flex;justify-content:space-between;gap:var(--space-4);margin-bottom:var(--space-2)}
+.htp-progress__track{height:16px;overflow:hidden;border-radius:var(--radius-full);background:var(--surface-muted);box-shadow:inset 0 0 0 2px var(--border-strong)}
+.htp-progress__bar{height:100%;border-radius:var(--radius-full);background:var(--c)}
