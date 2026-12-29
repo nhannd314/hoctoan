@@ -10,7 +10,7 @@
                 </div>
             </div>
 
-            <x-try-question id="thu-mot-cau" class="min-w-0 flex-[1_1_440px]" />
+            <x-try-question :question="$tryQuestion" id="thu-mot-cau" class="min-w-0 flex-[1_1_440px]" />
         </div>
     </section>
 

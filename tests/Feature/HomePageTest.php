@@ -56,3 +56,23 @@ test('home page hides new lessons that students cannot open', function () {
         ->assertDontSee('Bài nháp')
         ->assertDontSee('Bài trong khóa nháp');
 });
+
+test('home page shows one question from the try-out list with its options and answer', function () {
+    foreach (config('try-questions') as $question) {
+        expect($question['options'])->toHaveCount(4)->toContain($question['answer'])
+            ->and(array_unique($question['options']))->toHaveCount(4);
+
+        config(['try-questions' => [$question]]);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertViewHas('tryQuestion', $question)
+            ->assertSeeInOrder([
+                $question['question'],
+                ...$question['options'],
+                $question['hint'],
+                $question['explanation'],
+                $question['retry'],
+            ]);
+    }
+});

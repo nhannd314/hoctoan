@@ -6,13 +6,14 @@ use App\Models\Course;
 use App\Models\Lesson;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Arr;
 
 class HomeController extends Controller
 {
     private const NEW_LESSONS_COUNT = 6;
 
     /**
-     * Show the published courses and the newest lessons in them.
+     * Show a random try-out question, the published courses and the newest lessons in them.
      */
     public function __invoke(): View
     {
@@ -29,6 +30,10 @@ class HomeController extends Controller
             ->limit(self::NEW_LESSONS_COUNT)
             ->get();
 
-        return view('home', ['courses' => $courses, 'newLessons' => $newLessons]);
+        return view('home', [
+            'tryQuestion' => Arr::random(config('try-questions')),
+            'courses' => $courses,
+            'newLessons' => $newLessons,
+        ]);
     }
 }

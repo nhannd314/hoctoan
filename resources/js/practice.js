@@ -5,7 +5,7 @@ import { playSound, unlockSounds } from './sounds';
  * explanation, so that the student has time to read it.
  */
 const feedbackDuration = ({ isCorrect, explanation }) =>
-    Math.min((isCorrect ? 1500 : 3000) + (explanation?.length ?? 0) * 50, 10000);
+    Math.min((isCorrect ? 800 : 1500) + (explanation?.length ?? 0) * (isCorrect ? 15 : 25), 4000);
 
 /**
  * Plays the practice of a lesson. The server grades every answer and only then sends the solution. The result is saved
@@ -66,11 +66,14 @@ export default ({ questions, token, answerUrl, csrfToken }) => ({
     },
 
     get buttonText() {
-        if (! this.feedback) {
-            return 'Kiểm tra';
-        }
+        return this.feedback?.resultUrl ? 'Xem kết quả' : 'Kiểm tra';
+    },
 
-        return this.feedback.resultUrl ? 'Xem kết quả' : 'Câu tiếp theo';
+    /**
+     * The next question comes by itself, so there is no button for it.
+     */
+    get isButtonHidden() {
+        return this.feedback !== null && ! this.feedback.resultUrl;
     },
 
     isRight(option) {
@@ -94,7 +97,7 @@ export default ({ questions, token, answerUrl, csrfToken }) => ({
     },
 
     /**
-     * Runs by itself after the feedback, or earlier when the student presses the button.
+     * Runs by itself after the feedback, or earlier when the student presses Enter or the result button.
      */
     next() {
         clearTimeout(this.nextTimer);

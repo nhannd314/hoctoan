@@ -98,6 +98,7 @@
         type="submit"
         class="w-full max-w-80 self-center"
         x-bind:disabled="isSending || answer.trim() === ''"
+        x-bind:class="{ 'invisible': isButtonHidden }"
         x-text="buttonText"
     >Kiểm tra</x-button>
 </form>
