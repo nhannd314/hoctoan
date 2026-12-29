@@ -5,7 +5,7 @@
         <nav aria-label="Chân trang" class="htp-text-caption flex flex-wrap gap-x-6">
             <x-nav-link :href="route('home').'#khoa-hoc'">Khóa học</x-nav-link>
             <x-nav-link href="#chan-trang">Chính sách bảo mật</x-nav-link>
-            <x-nav-link href="#chan-trang">[EMAIL LIÊN HỆ]</x-nav-link>
+            <x-nav-link href="mailto:nhannd314@gmail.com">nhannd314@gmail.com</x-nav-link>
         </nav>
     </div>
 </footer>

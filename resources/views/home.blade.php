@@ -32,4 +32,21 @@
             </ul>
         @endif
     </section>
+
+    @if ($newLessons->isNotEmpty())
+        <section id="bai-hoc-moi" class="page-container flex flex-col gap-8 pb-16">
+            <div class="flex flex-col gap-2">
+                <h2 class="htp-text-heading-1">Bài học mới</h2>
+                <p class="text-ink-muted">Những bài vừa được thêm vào các khóa học.</p>
+            </div>
+
+            <ul class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-4">
+                @foreach ($newLessons as $lesson)
+                    <li>
+                        <x-new-lesson-card :lesson="$lesson" />
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
 </x-layout>

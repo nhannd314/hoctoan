@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\Course;
+use App\Models\Lesson;
+use App\Models\Unit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -24,5 +26,33 @@ test('home page explains when there are no courses yet', function () {
     $this->get('/')
         ->assertOk()
         ->assertSee('Khóa học đang được chuẩn bị')
-        ->assertDontSee('Vào học');
+        ->assertDontSee('Vào học')
+        ->assertDontSee('Bài học mới');
+});
+
+test('home page lists the six newest lessons, newest first, with a link to each', function () {
+    $unit = Unit::factory()->for(Course::factory()->create(['title' => 'Toán lớp 3']))->create(['title' => 'Bảng nhân']);
+    $lessons = collect(range(1, 7))->map(fn (int $day) => Lesson::factory()->for($unit)->create([
+        'title' => "Bài số {$day}",
+        'created_at' => now()->subDays(10 - $day),
+    ]));
+
+    $this->get('/')
+        ->assertOk()
+        ->assertSeeInOrder(['Bài học mới', 'Toán lớp 3', 'Bài số 7', 'Bảng nhân', 'Bài số 6', 'Bài số 5', 'Bài số 4', 'Bài số 3', 'Bài số 2'])
+        ->assertSee('href="'.route('courses.lessons.show', [$unit->course, $lessons->last()]).'"', false)
+        ->assertDontSee('Bài số 1');
+});
+
+test('home page hides new lessons that students cannot open', function () {
+    Lesson::factory()->unpublished()->create(['title' => 'Bài nháp']);
+    Lesson::factory()
+        ->for(Unit::factory()->for(Course::factory()->unpublished()))
+        ->create(['title' => 'Bài trong khóa nháp']);
+
+    $this->get('/')
+        ->assertOk()
+        ->assertDontSee('Bài học mới')
+        ->assertDontSee('Bài nháp')
+        ->assertDontSee('Bài trong khóa nháp');
 });

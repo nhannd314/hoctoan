@@ -169,7 +169,8 @@ test('the result lists the wrong answers and the points lost by being slow', fun
     $this->get(answer($this->fill, '<b>8</b>')->json('resultUrl'))
         ->assertSee('Em cố gắng lên nhé!')
         ->assertSeeInOrder(['0,9', '1/2', '03:20', 'bị trừ 10% điểm', 'Câu cần xem lại', '8 × ___ = 72'])
-        ->assertSee('Em trả lời <b>8</b>, đáp án là 9. Vì 72 : 8 = 9.')
+        ->assertSeeText('Em trả lời <b>8</b>, đáp án là 9. Vì 72 : 8 = 9.')
+        ->assertSeeInOrder(['text-danger">&lt;b&gt;8&lt;/b&gt;<', 'text-success">9<'], false)
         ->assertDontSee('8 × 3');
 });
 

@@ -53,7 +53,7 @@
                     <li class="border-t-2 border-border py-3">
                         {{-- Sanitized by Question::renderedContent(). --}}
                         <div class="htp-text-label question-content">{!! $answer->question->renderedContent() !!}</div>
-                        <p>Em trả lời {{ $answer->answer }}, đáp án là {{ $answer->question->correctAnswers()[0] }}. {{ $answer->question->explanation }}</p>
+                        <p>Em trả lời <strong class="font-semibold text-danger">{{ $answer->answer }}</strong>, đáp án là <strong class="font-semibold text-success">{{ $answer->question->correctAnswers()[0] }}</strong>. {{ $answer->question->explanation }}</p>
                         @if ($image = collect($answer->question->answers)->firstWhere('is_correct', true)['image'] ?? null)
                             <img src="{{ \App\Models\Question::imageUrl($image) }}" alt="Hình của đáp án đúng" class="mt-2 max-h-30 max-w-full">
                         @endif

@@ -1,6 +1,13 @@
 import { playSound, unlockSounds } from './sounds';
 
 /**
+ * How long the feedback stays before the next question, in milliseconds: longer after a mistake and for a long
+ * explanation, so that the student has time to read it.
+ */
+const feedbackDuration = ({ isCorrect, explanation }) =>
+    Math.min((isCorrect ? 1500 : 3000) + (explanation?.length ?? 0) * 50, 10000);
+
+/**
  * Plays the practice of a lesson. The server grades every answer and only then sends the solution. The result is saved
  * with the last answer, so leaving or reloading the page before that starts over.
  */
@@ -17,6 +24,7 @@ export default ({ questions, token, answerUrl, csrfToken }) => ({
     isSending: false,
     hasFailed: false,
     timer: null,
+    nextTimer: null,
     confirmLeaving: null,
 
     init() {
@@ -37,6 +45,7 @@ export default ({ questions, token, answerUrl, csrfToken }) => ({
 
     destroy() {
         clearInterval(this.timer);
+        clearTimeout(this.nextTimer);
         window.removeEventListener('beforeunload', this.confirmLeaving);
     },
 
@@ -80,6 +89,15 @@ export default ({ questions, token, answerUrl, csrfToken }) => ({
         if (! this.feedback) {
             return this.check();
         }
+
+        this.next();
+    },
+
+    /**
+     * Runs by itself after the feedback, or earlier when the student presses the button.
+     */
+    next() {
+        clearTimeout(this.nextTimer);
 
         if (this.feedback.resultUrl) {
             this.isSending = true;
@@ -131,6 +149,8 @@ export default ({ questions, token, answerUrl, csrfToken }) => ({
             if (this.feedback.resultUrl) {
                 clearInterval(this.timer);
             }
+
+            this.nextTimer = setTimeout(() => this.next(), feedbackDuration(this.feedback));
         } catch {
             this.hasFailed = true;
         }
