@@ -24,7 +24,7 @@ class RegisterController extends Controller
      */
     public function store(RegisterRequest $request): RedirectResponse
     {
-        $user = User::create($request->safe()->only(['name', 'grade', 'email', 'password']));
+        $user = User::create($request->safe()->only(['name', 'grade', 'email', 'phone', 'password']));
 
         Auth::login($user);
         $request->session()->regenerate();

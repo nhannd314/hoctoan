@@ -19,7 +19,7 @@ test('guests cannot change a password', function () {
 });
 
 test('a student can change their password and stays logged in', function () {
-    $this->post('/dang-nhap', ['email' => 'an@example.com', 'password' => 'matkhaucu']);
+    $this->post('/dang-nhap', ['login' => 'an@example.com', 'password' => 'matkhaucu']);
     $this->get('/ho-so')->assertSee('Mật khẩu hiện tại');
 
     $this->put('/ho-so/mat-khau', ['current_password' => 'matkhaucu', 'password' => 'matkhaumoi'])
@@ -39,7 +39,7 @@ test('a remembered student stays remembered', function () {
 });
 
 test('other devices are logged out after the password changes', function () {
-    $this->post('/dang-nhap', ['email' => 'an@example.com', 'password' => 'matkhaucu']);
+    $this->post('/dang-nhap', ['login' => 'an@example.com', 'password' => 'matkhaucu']);
     $this->get('/ho-so')->assertOk();
 
     User::find($this->user->id)->update(['password' => 'matkhaumoi']);

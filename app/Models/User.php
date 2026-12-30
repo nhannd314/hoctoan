@@ -10,6 +10,7 @@ use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -26,6 +27,8 @@ class User extends Authenticatable implements FilamentUser
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    public const PHONE_PATTERN = '/^\+?[0-9][0-9 .()-]{7,}$/';
 
     /**
      * The model's default values for attributes.
@@ -74,6 +77,24 @@ class User extends Authenticatable implements FilamentUser
     public function canAccessPanel(Panel $panel): bool
     {
         return $this->isAdmin();
+    }
+
+    /**
+     * Write a phone number the one way it is stored, so that "+84 912 345 678" and "0912.345.678" are the same number.
+     */
+    public static function normalizePhone(string $phone): string
+    {
+        return preg_replace(['/[\s.()\/-]+/', '/^\+840?/'], ['', '0'], $phone);
+    }
+
+    /**
+     * An empty number is stored as null, because the column is unique.
+     *
+     * @return Attribute<string|null, string|null>
+     */
+    protected function phone(): Attribute
+    {
+        return Attribute::set(fn (?string $value): ?string => self::normalizePhone($value ?? '') ?: null);
     }
 
     /**

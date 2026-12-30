@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
@@ -21,7 +22,7 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string'],
+            'login' => ['required', 'string'],
             'password' => ['required', 'string'],
         ];
     }
@@ -34,13 +35,13 @@ class LoginRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'email.*' => 'Em nhập email nhé',
+            'login.*' => 'Em nhập email hoặc số điện thoại nhé',
             'password.*' => 'Em nhập mật khẩu nhé',
         ];
     }
 
     /**
-     * Log the user in, allowing a limited number of failed attempts per email and IP address.
+     * Log the user in, allowing a limited number of failed attempts per login and IP address.
      *
      * @throws ValidationException
      */
@@ -52,15 +53,15 @@ class LoginRequest extends FormRequest
             $seconds = RateLimiter::availableIn($throttleKey);
 
             throw ValidationException::withMessages([
-                'email' => "Em thử nhiều lần quá. Em đợi {$seconds} giây rồi thử lại nhé",
+                'login' => "Em thử nhiều lần quá. Em đợi {$seconds} giây rồi thử lại nhé",
             ]);
         }
 
-        if (! Auth::attempt($this->safe()->only(['email', 'password']), $this->boolean('remember'))) {
+        if (! Auth::attempt($this->credentials(), $this->boolean('remember'))) {
             RateLimiter::hit($throttleKey);
 
             throw ValidationException::withMessages([
-                'email' => 'Email hoặc mật khẩu chưa đúng',
+                'login' => 'Email, số điện thoại hoặc mật khẩu chưa đúng',
             ]);
         }
 
@@ -69,13 +70,35 @@ class LoginRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        if (is_string($this->input('email'))) {
-            $this->merge(['email' => Str::lower($this->input('email'))]);
+        $login = $this->input('login');
+
+        if (is_string($login)) {
+            $this->merge(['login' => $this->isEmail($login) ? Str::lower($login) : User::normalizePhone($login)]);
         }
+    }
+
+    /**
+     * Get the credentials to check, looking the user up by email or by phone number.
+     *
+     * @return array<string, string>
+     */
+    private function credentials(): array
+    {
+        $login = $this->validated('login');
+
+        return [
+            $this->isEmail($login) ? 'email' : 'phone' => $login,
+            'password' => $this->validated('password'),
+        ];
+    }
+
+    private function isEmail(string $login): bool
+    {
+        return str_contains($login, '@');
     }
 
     private function throttleKey(): string
     {
-        return 'login:'.Str::transliterate($this->validated('email')).'|'.$this->ip();
+        return 'login:'.Str::transliterate($this->validated('login')).'|'.$this->ip();
     }
 }

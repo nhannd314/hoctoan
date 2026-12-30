@@ -26,7 +26,7 @@ class ProfileController extends Controller
         $user = $request->user();
         $oldAvatar = $user->avatar;
 
-        $user->fill($request->safe()->only(['name', 'grade', 'parent_name', 'phone']));
+        $user->fill($request->safe()->only(['name', 'grade', 'parent_name', 'email', 'phone']));
 
         if ($request->hasFile('avatar')) {
             $user->avatar = $request->file('avatar')->store('avatars', 'public');

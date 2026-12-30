@@ -9,13 +9,13 @@
         novalidate
         class="flex flex-col gap-4"
         x-data="{
-            email: @js(old('email') ?? ''),
+            login: @js(old('login') ?? ''),
             password: '',
             isSubmitted: false,
             serverErrors: @js($errors->getMessages()),
-            get isEmailInvalid() { return this.isSubmitted && ! this.email.trim() },
+            get isLoginInvalid() { return this.isSubmitted && ! this.login.trim() },
             get isPasswordInvalid() { return this.isSubmitted && ! this.password },
-            get isReady() { return this.isSubmitted && ! this.isEmailInvalid && ! this.isPasswordInvalid },
+            get isReady() { return this.isSubmitted && ! this.isLoginInvalid && ! this.isPasswordInvalid },
         }"
         @input="isSubmitted = false; serverErrors = {}"
         x-init="$nextTick(() => $root.querySelector('[aria-invalid]')?.focus())"
@@ -30,11 +30,10 @@
         @csrf
 
         <x-text-field
-            name="email"
-            type="email"
-            label="Email của bố hoặc mẹ"
-            error="Em nhập email nhé"
-            invalid="isEmailInvalid"
+            name="login"
+            label="Email hoặc số điện thoại của bố hoặc mẹ"
+            error="Em nhập email hoặc số điện thoại nhé"
+            invalid="isLoginInvalid"
             autocomplete="username"
             autocapitalize="none"
         />
@@ -53,11 +52,15 @@
                 <input type="checkbox" name="remember" value="1" @checked(old('remember')) class="size-6 accent-primary">
                 Nhớ em trên máy này
             </label>
-            <x-text-link href="#" class="inline-flex min-h-11 items-center">Quên mật khẩu?</x-text-link>
         </div>
 
         <x-button type="submit" class="w-full">Đăng nhập</x-button>
     </form>
+
+    <p class="text-center">
+        Quên mật khẩu?
+        <x-text-link href="https://zalo.me/0965991099" target="_blank" rel="noopener" class="inline-flex min-h-11 items-center font-semibold">Nhắn Zalo 0965991099</x-text-link>
+    </p>
 
     <p class="text-center">
         Em chưa có tài khoản?

@@ -12,7 +12,8 @@ test('login page shows the sign-in form and links to registration', function () 
     $this->get('/dang-nhap')
         ->assertOk()
         ->assertSee('Chào em, mình học tiếp nhé!')
-        ->assertSee('name="email"', false)
+        ->assertSee('name="login"', false)
+        ->assertSee('href="https://zalo.me/0965991099"', false)
         ->assertSee('name="password"', false)
         ->assertSee('href="'.route('register').'"', false);
 });
@@ -21,6 +22,7 @@ test('register page asks for the grade as a number and links to login', function
     $this->get('/dang-ky')
         ->assertOk()
         ->assertSeeInOrder(['Em học lớp mấy?', 'name="grade"', 'type="number"'], false)
+        ->assertSee('name="phone"', false)
         ->assertSee('name="consent"', false)
         ->assertSee('href="'.route('login').'"', false);
 });

@@ -46,16 +46,52 @@ test('a student can change their profile', function () {
     expect($user->refresh()->name)->toBe('Bé An')
         ->and($user->grade)->toBe(Grade::Four)
         ->and($user->parent_name)->toBe('Chị Hoa')
-        ->and($user->phone)->toBe('0912 345 678');
+        ->and($user->phone)->toBe('0912345678');
     $this->get('/ho-so')->assertSee('Đã lưu hồ sơ');
 });
 
-test('optional details can be emptied', function () {
-    $user = User::factory()->create(['phone' => '0987654321', 'parent_name' => 'Chị Hoa']);
+test('the parent name can be emptied', function () {
+    $user = User::factory()->create(['parent_name' => 'Chị Hoa']);
 
-    $this->actingAs($user)->put('/ho-so', profileData(['phone' => '', 'parent_name' => '']))->assertSessionHasNoErrors();
+    $this->actingAs($user)->put('/ho-so', profileData(['parent_name' => '']))->assertSessionHasNoErrors();
 
-    expect($user->refresh()->phone)->toBeNull()->and($user->parent_name)->toBeNull();
+    expect($user->refresh()->parent_name)->toBeNull();
+});
+
+test('an email can be added, changed and removed', function () {
+    $user = User::factory()->create(['email' => null]);
+    $this->actingAs($user);
+
+    $this->put('/ho-so', profileData(['email' => 'An@example.com']))->assertSessionHasNoErrors();
+    expect($user->refresh()->email)->toBe('an@example.com');
+
+    $this->put('/ho-so', profileData(['email' => 'moi@example.com']))->assertSessionHasNoErrors();
+    expect($user->refresh()->email)->toBe('moi@example.com');
+
+    $this->put('/ho-so', profileData(['email' => '']))->assertSessionHasNoErrors();
+    expect($user->refresh()->email)->toBeNull();
+});
+
+test('an email can be kept but not taken from another account', function () {
+    User::factory()->create(['email' => 'khac@example.com']);
+    $user = User::factory()->create(['email' => 'an@example.com']);
+
+    $this->actingAs($user)->put('/ho-so', profileData(['email' => 'an@example.com']))->assertSessionHasNoErrors();
+    $this->put('/ho-so', profileData(['email' => 'Khac@example.com']))
+        ->assertSessionHasErrors(['email' => 'Email này đã có tài khoản khác dùng']);
+
+    expect($user->refresh()->email)->toBe('an@example.com');
+});
+
+test('a phone number can be kept but not taken from another account', function () {
+    User::factory()->create(['phone' => '0987654321']);
+    $user = User::factory()->create(['phone' => '0912345678']);
+
+    $this->actingAs($user)->put('/ho-so', profileData(['phone' => '0912 345 678']))->assertSessionHasNoErrors();
+    $this->put('/ho-so', profileData(['phone' => '+84 987 654 321']))
+        ->assertSessionHasErrors(['phone' => 'Số điện thoại này đã có tài khoản khác dùng']);
+
+    expect($user->refresh()->phone)->toBe('0912345678');
 });
 
 test('an account without a grade can be saved without choosing one', function () {
@@ -66,14 +102,13 @@ test('an account without a grade can be saved without choosing one', function ()
     expect($admin->refresh()->name)->toBe('Bé An')->and($admin->grade)->toBeNull();
 });
 
-test('the role, email and password cannot be changed from the profile', function () {
-    $user = User::factory()->create(['email' => 'an@example.com']);
+test('the role and password cannot be changed from the profile', function () {
+    $user = User::factory()->create();
     $password = $user->password;
 
-    $this->actingAs($user)->put('/ho-so', profileData(['role' => 'admin', 'email' => 'khac@example.com', 'password' => 'matkhaumoi']));
+    $this->actingAs($user)->put('/ho-so', profileData(['role' => 'admin', 'password' => 'matkhaumoi']));
 
     expect($user->refresh()->role)->toBe(UserRole::User)
-        ->and($user->email)->toBe('an@example.com')
         ->and($user->password)->toBe($password);
 });
 
@@ -113,6 +148,8 @@ test('invalid details are rejected', function (string $field, mixed $value, stri
     'missing name' => ['name', '', 'Em điền tên của mình nhé'],
     'unknown grade' => ['grade', '6', 'Em nhập lớp từ 1 đến 5 nhé'],
     'missing grade' => ['grade', '', 'Em nhập lớp từ 1 đến 5 nhé'],
+    'malformed email' => ['email', 'abc', 'Email cần có dạng ten@vidu.com'],
+    'missing phone' => ['phone', '', 'Số điện thoại chưa đúng, em xem lại nhé'],
     'phone with letters' => ['phone', 'abc12345', 'Số điện thoại chưa đúng, em xem lại nhé'],
     'avatar that is not an image' => ['avatar', fn () => UploadedFile::fake()->create('a.pdf', 10, 'application/pdf'), 'Em chọn ảnh JPG, PNG hoặc WebP, nhỏ hơn 2 MB nhé'],
     'avatar that is too large' => ['avatar', fn () => UploadedFile::fake()->image('a.jpg')->size(3000), 'Em chọn ảnh JPG, PNG hoặc WebP, nhỏ hơn 2 MB nhé'],

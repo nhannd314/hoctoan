@@ -24,7 +24,6 @@ class UserForm
                 TextInput::make('email')
                     ->label('Email')
                     ->email()
-                    ->required()
                     ->maxLength(255)
                     ->unique(),
                 TextInput::make('password')
@@ -47,7 +46,10 @@ class UserForm
                 TextInput::make('phone')
                     ->label('Số điện thoại')
                     ->tel()
-                    ->maxLength(20),
+                    ->required()
+                    ->maxLength(20)
+                    ->mutateStateForValidationUsing(fn (?string $state): ?string => $state === null ? null : User::normalizePhone($state))
+                    ->unique(),
                 TextInput::make('parent_name')
                     ->label('Tên phụ huynh')
                     ->maxLength(255),

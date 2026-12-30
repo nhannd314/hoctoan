@@ -37,7 +37,7 @@
     >
         <p class="flex min-w-0 flex-col border-b-2 border-border p-4">
             <span class="htp-text-label wrap-anywhere">{{ $user->name }}</span>
-            <span class="htp-text-caption truncate text-ink-muted">{{ $user->email }}</span>
+            <span class="htp-text-caption truncate text-ink-muted">{{ $user->email ?? $user->phone }}</span>
         </p>
 
         <ul class="p-2">

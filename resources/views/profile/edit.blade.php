@@ -4,6 +4,7 @@
             'name' => old('name', $user->name) ?? '',
             'grade' => (string) old('grade', $user->grade?->value),
             'parent_name' => old('parent_name', $user->parent_name) ?? '',
+            'email' => old('email', $user->email) ?? '',
             'phone' => old('phone', $user->phone) ?? '',
         ],
         'isGradeRequired' => $user->grade !== null,
@@ -85,12 +86,24 @@
 
             <x-text-field name="parent_name" label="Tên bố hoặc mẹ" hint="Không bắt buộc" autocomplete="off" />
 
-            <x-text-field name="phone" type="tel" label="Số điện thoại của bố hoặc mẹ" hint="Không bắt buộc" autocomplete="tel" />
+            <x-text-field
+                name="phone"
+                type="tel"
+                label="Số điện thoại của bố hoặc mẹ"
+                error="Số điện thoại chưa đúng, em xem lại nhé"
+                invalid="isPhoneInvalid"
+                autocomplete="tel"
+            />
 
-            <div class="flex flex-col gap-1">
-                <p class="htp-text-label">Email đăng nhập</p>
-                <p class="wrap-anywhere text-ink-muted">{{ $user->email }}</p>
-            </div>
+            <x-text-field
+                name="email"
+                type="email"
+                label="Email của bố hoặc mẹ"
+                hint="Không bắt buộc"
+                error="Email cần có dạng ten@vidu.com"
+                invalid="isEmailInvalid"
+                autocomplete="email"
+            />
 
             <x-button type="submit" class="w-full" x-bind:disabled="isPreparingAvatar">Lưu hồ sơ</x-button>
         </form>

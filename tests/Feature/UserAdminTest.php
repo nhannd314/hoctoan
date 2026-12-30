@@ -64,6 +64,7 @@ test('user form rejects invalid values', function (string $field, string $value)
             'name' => 'Bé An',
             'email' => 'an@example.com',
             'password' => 'secret1',
+            'phone' => '0912345678',
             $field => $value === 'taken' ? $this->admin->email : $value,
         ])
         ->call('create')
@@ -72,8 +73,30 @@ test('user form rejects invalid values', function (string $field, string $value)
     'taken email' => ['email', 'taken'],
     'missing password' => ['password', ''],
     'short password' => ['password', '12345'],
+    'malformed email' => ['email', 'abc'],
+    'missing phone' => ['phone', ''],
     'invalid phone' => ['phone', 'abc'],
 ]);
+
+test('admin can create several users without an email', function () {
+    User::factory()->create(['email' => null]);
+
+    Livewire::test(CreateUser::class)
+        ->fillForm(['name' => 'Bé An', 'email' => '', 'password' => 'secret1', 'phone' => '0912345678'])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    expect(User::firstWhere('phone', '0912345678')->email)->toBeNull();
+});
+
+test('user form rejects a phone number that another account uses', function () {
+    User::factory()->create(['phone' => '0912345678']);
+
+    Livewire::test(CreateUser::class)
+        ->fillForm(['name' => 'Bé An', 'email' => 'an@example.com', 'password' => 'secret1', 'phone' => '0912 345 678'])
+        ->call('create')
+        ->assertHasFormErrors(['phone' => 'unique']);
+});
 
 test('editing a user changes the role and keeps a blank password', function () {
     $student = User::factory()->create();

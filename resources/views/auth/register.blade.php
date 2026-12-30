@@ -14,17 +14,19 @@
             name: @js(old('name') ?? ''),
             grade: @js((string) old('grade', Grade::Three->value)),
             email: @js(old('email') ?? ''),
+            phone: @js(old('phone') ?? ''),
             password: '',
             hasConsent: @js((bool) old('consent')),
             isSubmitted: false,
             serverErrors: @js($errors->getMessages()),
             get isNameInvalid() { return this.isSubmitted && ! this.name.trim() },
             get isGradeInvalid() { return this.isSubmitted && ! /^[1-5]$/.test(this.grade) },
-            get isEmailInvalid() { return this.isSubmitted && ! /^\S+@\S+\.\S+$/.test(this.email.trim()) },
+            get isEmailInvalid() { return this.isSubmitted && this.email.trim() !== '' && ! /^\S+@\S+\.\S+$/.test(this.email.trim()) },
+            get isPhoneInvalid() { return this.isSubmitted && ! /^\+?[0-9][0-9 .()-]{7,}$/.test(this.phone.trim()) },
             get isPasswordInvalid() { return this.isSubmitted && this.password.length < 8 },
             get isConsentInvalid() { return this.isSubmitted && ! this.hasConsent },
             get isReady() {
-                return this.isSubmitted && ! this.isNameInvalid && ! this.isGradeInvalid && ! this.isEmailInvalid && ! this.isPasswordInvalid && ! this.isConsentInvalid
+                return this.isSubmitted && ! this.isNameInvalid && ! this.isGradeInvalid && ! this.isEmailInvalid && ! this.isPhoneInvalid && ! this.isPasswordInvalid && ! this.isConsentInvalid
             },
         }"
         @input="isSubmitted = false; serverErrors = {}"
@@ -64,9 +66,19 @@
             name="email"
             type="email"
             label="Email của bố hoặc mẹ"
+            hint="Không bắt buộc"
             error="Email cần có dạng ten@vidu.com"
             invalid="isEmailInvalid"
             autocomplete="email"
+        />
+
+        <x-text-field
+            name="phone"
+            type="tel"
+            label="Số điện thoại của bố hoặc mẹ"
+            error="Số điện thoại chưa đúng, em xem lại nhé"
+            invalid="isPhoneInvalid"
+            autocomplete="tel"
         />
 
         <x-text-field

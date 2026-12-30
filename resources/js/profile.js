@@ -44,6 +44,14 @@ export default ({ values, isGradeRequired, avatarUrl, serverErrors }) => ({
         return this.isSubmitted && ! /^[1-5]$/.test(this.grade) && (isGradeRequired || this.grade !== '');
     },
 
+    get isEmailInvalid() {
+        return this.isSubmitted && this.email.trim() !== '' && ! /^\S+@\S+\.\S+$/.test(this.email.trim());
+    },
+
+    get isPhoneInvalid() {
+        return this.isSubmitted && ! /^\+?[0-9][0-9 .()-]{7,}$/.test(this.phone.trim());
+    },
+
     edited() {
         this.isSubmitted = false;
         this.serverErrors = {};
@@ -86,7 +94,7 @@ export default ({ values, isGradeRequired, avatarUrl, serverErrors }) => ({
     submit(event) {
         this.isSubmitted = true;
 
-        if (this.isNameInvalid || this.isGradeInvalid || this.isPreparingAvatar) {
+        if (this.isNameInvalid || this.isGradeInvalid || this.isEmailInvalid || this.isPhoneInvalid || this.isPreparingAvatar) {
             event.preventDefault();
             this.$nextTick(() => this.focusFirstError());
         }

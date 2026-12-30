@@ -18,6 +18,7 @@ function registrationData(array $overrides = []): array
         'name' => 'Bé An',
         'grade' => '2',
         'email' => 'PhuHuynh@example.com',
+        'phone' => '0912 345 678',
         'password' => 'matkhau8',
         'consent' => '1',
         ...$overrides,
@@ -31,8 +32,22 @@ test('a student can register and is logged in', function () {
 
     expect($user->name)->toBe('Bé An')
         ->and($user->email)->toBe('phuhuynh@example.com')
+        ->and($user->phone)->toBe('0912345678')
         ->and($user->grade)->toBe(Grade::Two)
         ->and(Hash::check('matkhau8', $user->password))->toBeTrue();
+    $this->assertAuthenticatedAs($user);
+});
+
+test('students can register without an email and log in with their phone number', function () {
+    User::factory()->create(['email' => null]);
+
+    $this->post('/dang-ky', registrationData(['email' => '']))->assertRedirect('/');
+
+    $user = User::firstWhere('phone', '0912345678');
+    expect($user->email)->toBeNull();
+
+    $this->post('/dang-xuat');
+    $this->post('/dang-nhap', ['login' => '0912345678', 'password' => 'matkhau8'])->assertRedirect('/');
     $this->assertAuthenticatedAs($user);
 });
 
@@ -55,6 +70,9 @@ test('registration rejects invalid data', function (string $field, mixed $value,
     'unknown grade' => ['grade', '6', 'Em nhập lớp từ 1 đến 5 nhé'],
     'malformed email' => ['email', 'abc', 'Email cần có dạng ten@vidu.com'],
     'email as an array' => ['email', ['a@example.com'], 'Email cần có dạng ten@vidu.com'],
+    'missing phone' => ['phone', '', 'Số điện thoại chưa đúng, em xem lại nhé'],
+    'phone with letters' => ['phone', 'abc12345', 'Số điện thoại chưa đúng, em xem lại nhé'],
+    'phone as an array' => ['phone', ['0912345678'], 'Số điện thoại chưa đúng, em xem lại nhé'],
     'short password' => ['password', '1234567', 'Mật khẩu cần ít nhất 8 ký tự'],
     'no parental consent' => ['consent', null, 'Cần bố hoặc mẹ đánh dấu ô này'],
 ]);
@@ -64,6 +82,15 @@ test('registration rejects an email that already has an account', function () {
 
     $this->post('/dang-ky', registrationData())
         ->assertSessionHasErrors(['email' => 'Email này đã có tài khoản. Em đăng nhập nhé']);
+
+    $this->assertDatabaseCount('users', 1);
+});
+
+test('registration rejects a phone number that already has an account', function () {
+    User::factory()->create(['phone' => '0912345678']);
+
+    $this->post('/dang-ky', registrationData(['phone' => '+84 912 345 678']))
+        ->assertSessionHasErrors(['phone' => 'Số điện thoại này đã có tài khoản. Em đăng nhập nhé']);
 
     $this->assertDatabaseCount('users', 1);
 });
@@ -82,7 +109,7 @@ test('a user can log in and the session id changes', function () {
     $this->get('/dang-nhap');
     $sessionId = session()->getId();
 
-    $this->post('/dang-nhap', ['email' => 'An@example.com', 'password' => 'password'])
+    $this->post('/dang-nhap', ['login' => 'An@example.com', 'password' => 'password'])
         ->assertRedirect('/')
         ->assertCookieMissing(auth()->guard()->getRecallerName());
 
@@ -90,36 +117,53 @@ test('a user can log in and the session id changes', function () {
     expect(session()->getId())->not->toBe($sessionId);
 });
 
+test('a user can log in with their phone number, however it is written', function (string $phone) {
+    User::factory()->create();
+    $user = User::factory()->create(['phone' => '0912345678']);
+
+    $this->post('/dang-nhap', ['login' => $phone, 'password' => 'password'])->assertRedirect('/');
+
+    $this->assertAuthenticatedAs($user);
+})->with(['0912345678', '0912 345 678', '+84 912.345.678']);
+
+test('a login without any digits never matches an account without a phone number', function () {
+    User::factory()->create(['phone' => null]);
+
+    $this->post('/dang-nhap', ['login' => '---', 'password' => 'password'])->assertSessionHasErrors('login');
+
+    $this->assertGuest();
+});
+
 test('remember me sets the long-lived login cookie', function () {
     $user = User::factory()->create();
 
-    $this->post('/dang-nhap', ['email' => $user->email, 'password' => 'password', 'remember' => '1'])
+    $this->post('/dang-nhap', ['login' => $user->email, 'password' => 'password', 'remember' => '1'])
         ->assertCookie(auth()->guard()->getRecallerName());
 });
 
-test('wrong password and unknown email give the same error', function (string $email) {
-    User::factory()->create(['email' => 'an@example.com']);
+test('wrong password and unknown login give the same error', function (string $login) {
+    User::factory()->create(['email' => 'an@example.com', 'phone' => '0912345678']);
 
-    $this->post('/dang-nhap', ['email' => $email, 'password' => 'wrong-password'])
-        ->assertSessionHasErrors(['email' => 'Email hoặc mật khẩu chưa đúng']);
+    $this->post('/dang-nhap', ['login' => $login, 'password' => 'wrong-password'])
+        ->assertSessionHasErrors(['login' => 'Email, số điện thoại hoặc mật khẩu chưa đúng']);
 
     $this->assertGuest();
-})->with(['an@example.com', 'khong-co@example.com']);
+})->with(['an@example.com', 'khong-co@example.com', '0912345678', '0987654321']);
 
 test('login is blocked for a minute after five failed attempts', function () {
     $this->freezeTime();
     $user = User::factory()->create();
 
     foreach (range(1, 5) as $attempt) {
-        $this->post('/dang-nhap', ['email' => $user->email, 'password' => 'wrong-password']);
+        $this->post('/dang-nhap', ['login' => $user->email, 'password' => 'wrong-password']);
     }
 
-    $this->post('/dang-nhap', ['email' => $user->email, 'password' => 'password'])
-        ->assertSessionHasErrors(['email' => 'Em thử nhiều lần quá. Em đợi 60 giây rồi thử lại nhé']);
+    $this->post('/dang-nhap', ['login' => $user->email, 'password' => 'password'])
+        ->assertSessionHasErrors(['login' => 'Em thử nhiều lần quá. Em đợi 60 giây rồi thử lại nhé']);
     $this->assertGuest();
 
     $this->travel(61)->seconds();
-    $this->post('/dang-nhap', ['email' => $user->email, 'password' => 'password'])->assertRedirect('/');
+    $this->post('/dang-nhap', ['login' => $user->email, 'password' => 'password'])->assertRedirect('/');
     $this->assertAuthenticatedAs($user);
 });
 

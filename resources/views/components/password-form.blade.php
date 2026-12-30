@@ -50,7 +50,7 @@
         @csrf
         @method('put')
         {{-- Tells password managers which account the new password belongs to. --}}
-        <input type="text" name="username" value="{{ auth()->user()->email }}" autocomplete="username" readonly hidden>
+        <input type="text" name="username" value="{{ auth()->user()->email ?? auth()->user()->phone }}" autocomplete="username" readonly hidden>
 
         <x-text-field
             name="current_password"

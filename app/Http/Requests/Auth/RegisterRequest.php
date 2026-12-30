@@ -21,7 +21,8 @@ class RegisterRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'grade' => ['required', Rule::enum(Grade::class)],
-            'email' => ['bail', 'required', 'string', 'email', 'max:255', Rule::unique(User::class)],
+            'email' => ['bail', 'nullable', 'string', 'email', 'max:255', Rule::unique(User::class)],
+            'phone' => ['bail', 'required', 'string', 'max:20', 'regex:'.User::PHONE_PATTERN, Rule::unique(User::class)],
             'password' => ['bail', 'required', 'string', 'min:8', 'max:72'],
             'consent' => ['accepted'],
         ];
@@ -40,6 +41,8 @@ class RegisterRequest extends FormRequest
             'grade.*' => 'Em nhập lớp từ 1 đến 5 nhé',
             'email.unique' => 'Email này đã có tài khoản. Em đăng nhập nhé',
             'email.*' => 'Email cần có dạng ten@vidu.com',
+            'phone.unique' => 'Số điện thoại này đã có tài khoản. Em đăng nhập nhé',
+            'phone.*' => 'Số điện thoại chưa đúng, em xem lại nhé',
             'password.max' => 'Mật khẩu chỉ được dài tối đa 72 ký tự',
             'password.*' => 'Mật khẩu cần ít nhất 8 ký tự',
             'consent.*' => 'Cần bố hoặc mẹ đánh dấu ô này',
@@ -50,6 +53,10 @@ class RegisterRequest extends FormRequest
     {
         if (is_string($this->input('email'))) {
             $this->merge(['email' => Str::lower($this->input('email'))]);
+        }
+
+        if (is_string($this->input('phone'))) {
+            $this->merge(['phone' => User::normalizePhone($this->input('phone'))]);
         }
     }
 }
