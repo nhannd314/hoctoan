@@ -47,3 +47,10 @@ test('role defaults to user and cannot be mass assigned', function () {
 
     expect($user->fresh()->role)->toBe(UserRole::User);
 });
+
+test('admin panel menu links to the home page', function () {
+    $this->actingAs(User::factory()->admin()->create())
+        ->get('/admin')
+        ->assertSee('href="'.route('home').'"', false)
+        ->assertSee('Trang chủ');
+});

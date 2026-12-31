@@ -20,7 +20,7 @@
                     @if ($nextLesson)
                         <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
                             <x-button :href="route('courses.lessons.show', [$course, $nextLesson])">{{ $hasStarted ? 'Học tiếp' : 'Bắt đầu học' }}</x-button>
-                            <p>Chương {{ $course->units->search($nextUnit) + 1 }}, bài {{ $nextUnit->lessons->search($nextLesson) + 1 }}: {{ $nextLesson->title }}</p>
+                            <p>Chương {{ $course->units->search($nextUnit) + 1 }}, bài {{ $lessons->search($nextLesson) + 1 }}: {{ $nextLesson->title }}</p>
                         </div>
                     @elseif ($lessons->isNotEmpty())
                         <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
@@ -99,7 +99,7 @@
                                         <x-lesson-link
                                             :href="route('courses.lessons.show', [$course, $lesson])"
                                             :title="$lesson->title"
-                                            :number="$loop->iteration"
+                                            :number="$lessons->search($lesson) + 1"
                                             :progress="$progress->get($lesson->id)"
                                             :current="$hasStarted && $lesson->is($nextLesson)"
                                         />

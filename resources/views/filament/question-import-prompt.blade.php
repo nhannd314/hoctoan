@@ -11,7 +11,7 @@ Chỉ trả về một khối mã JSON là một danh sách câu hỏi, không g
 
 Quy tắc:
 - "fill" là câu điền từ: "question" có đúng một chỗ trống ___ và "answers" là mọi cách viết được chấp nhận.
-- "choice" là câu chọn đáp án: "options" có từ 2 đến 6 lựa chọn khác nhau, đúng một lựa chọn có "correct": true.
+- "choice" là câu chọn đáp án: "options" có từ 2 đến 4 lựa chọn khác nhau (ưu tiên 4 lựa chọn), đúng một lựa chọn có "correct": true.
 - Câu hỏi và mỗi lựa chọn có thể có một hình: "svg" (mã SVG) hoặc "image" (link ảnh .png, .jpg có thật, không tự bịa link). Chỉ thêm hình khi cần.
 - Mã SVG viết trên một dòng, thuộc tính dùng nháy đơn, bắt buộc có viewBox, không dùng script, font hay ảnh bên ngoài.
 - Viết công thức bằng ký tự thường (×, :, ², ½), không dùng LaTeX.

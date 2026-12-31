@@ -3,7 +3,10 @@
         <header class="flex flex-col gap-4">
             <x-breadcrumb :links="['Trang chủ' => route('home'), $course->title => route('courses.show', $course)]" :current="$lesson->title" />
             <h1 class="htp-text-heading-1">{{ $lesson->title }}</h1>
-            <p class="htp-text-caption text-ink-muted">Chương {{ $unitNumber }}: {{ $unit->title }} · Bài {{ $number }}/{{ $unit->lessons->count() }}</p>
+            <p class="htp-text-caption text-ink-muted">Chương {{ $unitNumber }}: {{ $unit->title }} · Bài {{ $number }}/{{ $results['total'] }}</p>
+            @if (auth()->user()->isAdmin())
+                <x-button outline class="self-start" :href="\App\Filament\Resources\Lessons\LessonResource::getUrl('edit', ['record' => $lesson], panel: 'admin')">Sửa bài học</x-button>
+            @endif
         </header>
 
         <div class="flex flex-wrap items-start gap-8">

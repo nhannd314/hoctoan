@@ -1,5 +1,6 @@
 <?php
 
+use App\Filament\Resources\Lessons\LessonResource;
 use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\LessonProgress;
@@ -53,7 +54,7 @@ test('course page explains when it has no lessons yet', function () {
 test('lesson page links to the lessons around it across units and skips drafts', function () {
     $this->get(lessonUrl($this->course, $this->middle))
         ->assertOk()
-        ->assertSee('Chương 1: Các số · Bài 2/2')
+        ->assertSee('Chương 1: Các số · Bài 2/3')
         ->assertSeeInOrder([lessonUrl($this->course, $this->first), 'Xem bài trước', lessonUrl($this->course, $this->last), 'Học bài tiếp theo']);
 });
 
@@ -191,4 +192,22 @@ test('points and rank add up the scores of all lessons', function () {
         ->assertViewHas('results.points', 16.0)
         ->assertViewHas('results.rank', 2)
         ->assertSeeInOrder(['16', '8 điểm/bài', 'Bảo Ngọc', '17,25', 'Minh An (em)', '16', 'Gia Huy', '16', 'Thêm 2 điểm nữa']);
+});
+
+test('only admins get a button to edit the lesson', function () {
+    $editUrl = LessonResource::getUrl('edit', ['record' => $this->first], panel: 'admin');
+
+    $this->get(lessonUrl($this->course, $this->first))->assertDontSee($editUrl, false);
+
+    $this->actingAs(User::factory()->admin()->create())
+        ->get(lessonUrl($this->course, $this->first))
+        ->assertSee('href="'.$editUrl.'"', false)
+        ->assertSee('Sửa bài học');
+});
+
+test('lessons keep their number through the whole course on every page', function () {
+    $this->get(route('courses.show', $this->course))
+        ->assertSeeInOrder(['Bài 1', 'Đếm đến 10', 'Bài 2', 'So sánh số', 'Bài 3', 'Cộng trong phạm vi 10']);
+
+    $this->get(lessonUrl($this->course, $this->last))->assertSee('Chương 2: Phép cộng · Bài 3/3');
 });

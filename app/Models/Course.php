@@ -53,7 +53,8 @@ class Course extends Model
     }
 
     /**
-     * Find a lesson's unit and its numbers in the published outline, which needs to be loaded.
+     * Find a lesson's unit and its numbers in the published outline, which needs to be loaded. Lessons are
+     * numbered through the whole course.
      *
      * @return array{unit: Unit, unitNumber: int, number: int}
      */
@@ -64,7 +65,7 @@ class Course extends Model
         return [
             'unit' => $unit,
             'unitNumber' => $this->units->search($unit) + 1,
-            'number' => $unit->lessons->search(fn (Lesson $item): bool => $item->is($lesson)) + 1,
+            'number' => $this->units->flatMap->lessons->search(fn (Lesson $item): bool => $item->is($lesson)) + 1,
         ];
     }
 
