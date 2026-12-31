@@ -19,12 +19,12 @@ function scorePoints(User $user, float $points, ?Lesson $lesson = null): void
     LessonProgress::factory()->for($user)->for($lesson ?? Lesson::factory())->done($points)->create();
 }
 
-test('guests do not see the leaderboard', function () {
+test('guests see the leaderboard', function () {
     scorePoints($this->user, 9);
 
     $this->get(route('home'))
-        ->assertDontSee('Top 10 toàn trường')
-        ->assertDontSee('Minh An');
+        ->assertSeeInOrder(['Top 10 toàn trường', 'Minh An', 'Nhà toán học'])
+        ->assertDontSee('(em)');
 });
 
 test('students are ranked by their points over all courses, with a title for each place', function () {
@@ -75,4 +75,11 @@ test('admins and lessons that are not open do not count', function () {
         ->assertDontSee('Quản trị')
         ->assertDontSee('Bài nháp')
         ->assertDontSee('Khóa ẩn');
+});
+
+test('students are listed with their avatar', function () {
+    $this->user->update(['avatar' => 'avatars/minh-an.jpg']);
+    scorePoints($this->user, 9);
+
+    $this->get(route('home'))->assertSee('avatars/minh-an.jpg');
 });

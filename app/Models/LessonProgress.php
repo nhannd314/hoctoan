@@ -76,7 +76,7 @@ class LessonProgress extends Model
     public static function topStudents(Builder $lessonIds, int $limit): Collection
     {
         return static::pointTotals($lessonIds)
-            ->with('user:id,name')
+            ->with('user:id,name,avatar')
             ->havingRaw('SUM(score) > 0')
             ->orderByDesc('points')
             ->orderBy('user_id')
