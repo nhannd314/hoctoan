@@ -39,6 +39,9 @@
         @case('chart')
             <path d="M4 20h16M7 20v-7M12 20V5M17 20v-10" />
             @break
+        @case('trophy')
+            <path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 20h8" />
+            @break
         @case('logout')
             <path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9" />
             @break

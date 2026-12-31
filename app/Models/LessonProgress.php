@@ -2,9 +2,12 @@
 
 namespace App\Models;
 
+use App\Enums\UserRole;
 use Database\Factories\LessonProgressFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -62,6 +65,40 @@ class LessonProgress extends Model
         $progress->save();
 
         return $progress;
+    }
+
+    /**
+     * Get the students with the most points in the given lessons.
+     *
+     * @param  Builder<Lesson>  $lessonIds  A query that selects the ids of the lessons.
+     * @return Collection<int, LessonProgress> Rows with a user_id, the summed points and the user.
+     */
+    public static function topStudents(Builder $lessonIds, int $limit): Collection
+    {
+        return static::pointTotals($lessonIds)
+            ->with('user:id,name')
+            ->havingRaw('SUM(score) > 0')
+            ->orderByDesc('points')
+            ->orderBy('user_id')
+            ->limit($limit)
+            ->get();
+    }
+
+    /**
+     * Sum the scores of each student over the given lessons. Admins do not compete.
+     *
+     * @param  Builder<Lesson>  $lessonIds  A query that selects the ids of the lessons.
+     * @return Builder<LessonProgress>
+     */
+    public static function pointTotals(Builder $lessonIds): Builder
+    {
+        return static::query()
+            ->select('user_id')
+            ->selectRaw('ROUND(SUM(score), 2) as points')
+            ->withCasts(['points' => 'float'])
+            ->whereIn('lesson_id', $lessonIds)
+            ->whereRelation('user', 'role', UserRole::User)
+            ->groupBy('user_id');
     }
 
     /**

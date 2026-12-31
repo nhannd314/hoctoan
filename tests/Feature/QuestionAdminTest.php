@@ -286,12 +286,3 @@ test('a question can be edited', function () {
         ->correctAnswers()->toBe(['4', 'bốn'])
         ->content->toBe('<p>2 + 2 = ___</p>');
 });
-
-test('the standard practice time is saved with the lesson', function () {
-    Livewire::test(EditLesson::class, ['record' => $this->lesson->id])
-        ->fillForm(['standard_seconds' => 300])
-        ->call('save')
-        ->assertHasNoFormErrors();
-
-    expect($this->lesson->refresh()->standard_seconds)->toBe(300);
-});

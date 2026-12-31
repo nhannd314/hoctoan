@@ -13,7 +13,7 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     $this->freezeSecond();
     $this->user = User::factory()->create();
-    $this->lesson = Lesson::factory()->create(['standard_seconds' => 100]);
+    $this->lesson = Lesson::factory()->create();
 });
 
 /**
@@ -60,58 +60,54 @@ test('fill questions accept every listed spelling and ignore case, spaces and ac
     ['', false],
 ]);
 
-test('the score is the number of correct answers adjusted for time', function (int $seconds, int $bonus, float $score) {
+test('the score is out of 10 and loses points only when the practice takes too long', function (int $seconds, float $penalty, float $score) {
     Question::factory()->count(10)->for($this->lesson)->create();
 
     $attempt = practise($this->lesson, $this->user, correct: 8, seconds: $seconds)->refresh();
 
-    expect($attempt->duration_seconds)->toBe($seconds)
-        ->and($attempt->time_bonus_percent)->toBe($bonus)
-        ->and($attempt->score)->toBe($score);
+    expect($attempt)->duration_seconds->toBe($seconds)
+        ->standard_seconds->toBe(300)
+        ->time_penalty->toBe($penalty)
+        ->score->toBe($score);
 })->with([
-    'up to 70%' => [70, 10, 8.8],
-    'just over 70%' => [71, 5, 8.4],
-    'just under 90%' => [89, 5, 8.4],
-    'from 90%' => [90, 0, 8.0],
-    'up to 110%' => [110, 0, 8.0],
-    'just over 110%' => [111, -5, 7.6],
-    'up to 130%' => [130, -5, 7.6],
-    'over 130%' => [131, -10, 7.2],
+    'very fast earns nothing extra' => [10, 0.0, 8.0],
+    'up to 120%' => [360, 0.0, 8.0],
+    'just over 120%' => [361, 0.5, 7.5],
+    'up to 150%' => [450, 0.5, 7.5],
+    'just over 150%' => [451, 1.0, 7.0],
+    'up to 200%' => [600, 1.0, 7.0],
+    'over 200%' => [601, 1.5, 6.5],
 ]);
 
-test('extra points for speed need at least 70% correct', function (int $correct, float $score) {
-    Question::factory()->count(10)->for($this->lesson)->create();
+test('the score is rounded to one decimal and never below zero', function (int $correct, int $seconds, float $score) {
+    Question::factory()->count(3)->for($this->lesson)->create();
 
-    expect(practise($this->lesson, $this->user, $correct, seconds: 10)->score)->toBe($score);
-})->with([[7, 7.7], [6, 6.0]]);
-
-test('without a standard time the score is not adjusted', function () {
-    $this->lesson->update(['standard_seconds' => null]);
-    Question::factory()->count(2)->for($this->lesson)->create();
-
-    expect(practise($this->lesson, $this->user, correct: 2, seconds: 5000)->score)->toBe(2.0);
-});
+    expect(practise($this->lesson, $this->user, $correct, $seconds)->score)->toBe($score);
+})->with([
+    'rounded' => [2, 30, 6.7],
+    'not below zero' => [0, 5000, 0.0],
+]);
 
 test('a completed practice marks the lesson as done, even with wrong answers', function () {
     Question::factory()->count(2)->for($this->lesson)->create();
 
-    $attempt = practise($this->lesson, $this->user, correct: 1, seconds: 100);
+    $attempt = practise($this->lesson, $this->user, correct: 1, seconds: 50);
 
-    expect(LessonProgress::sole())->percent->toBe(50)->score->toBe(1.0)->isDone()->toBeTrue()
+    expect(LessonProgress::sole())->percent->toBe(50)->score->toBe(5.0)->isDone()->toBeTrue()
         ->and($attempt->answers()->pluck('is_correct')->all())->toBe([true, false]);
 });
 
 test('doing the practice again keeps the best progress and the best score', function () {
     Question::factory()->count(10)->for($this->lesson)->create();
 
-    practise($this->lesson, $this->user, correct: 10, seconds: 200);
-    expect(LessonProgress::sole())->percent->toBe(100)->score->toBe(9.0)->duration_seconds->toBe(200);
+    practise($this->lesson, $this->user, correct: 10, seconds: 400);
+    expect(LessonProgress::sole())->percent->toBe(100)->score->toBe(9.5)->duration_seconds->toBe(400);
 
-    practise($this->lesson, $this->user, correct: 9, seconds: 50);
-    expect(LessonProgress::sole())->percent->toBe(100)->score->toBe(9.9)->duration_seconds->toBe(50);
+    practise($this->lesson, $this->user, correct: 10, seconds: 50);
+    expect(LessonProgress::sole())->percent->toBe(100)->score->toBe(10.0)->duration_seconds->toBe(50);
 
     practise($this->lesson, $this->user, correct: 1, seconds: 100);
-    expect(LessonProgress::sole())->percent->toBe(100)->score->toBe(9.9)->duration_seconds->toBe(50)
+    expect(LessonProgress::sole())->percent->toBe(100)->score->toBe(10.0)->duration_seconds->toBe(50)
         ->and($this->user->practiceAttempts()->count())->toBe(3);
 });
 
@@ -121,7 +117,7 @@ test('deleting a question keeps the answers and scores already given', function 
 
     $first->delete();
 
-    expect($attempt->refresh())->score->toBe(2.2)->total_questions->toBe(2)
+    expect($attempt->refresh())->score->toBe(10.0)->total_questions->toBe(2)
         ->and($attempt->answers()->count())->toBe(2);
 });
 

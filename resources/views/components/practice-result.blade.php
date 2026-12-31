@@ -7,7 +7,6 @@
         $correctPercent >= 70 => 'Giỏi lắm!',
         default => 'Em cố gắng lên nhé!',
     };
-    $bonus = $attempt->time_bonus_percent;
     $answersToReview = $attempt->answers()->where('is_correct', false)->whereHas('question')->with('question')->oldest('id')->get();
 @endphp
 
@@ -25,7 +24,7 @@
                     <dd class="htp-text-heading-2 text-primary-text">
                         @switch($stat)
                             @case('score')
-                                <x-points :value="$attempt->score" />
+                                <x-points :value="$attempt->score" />/10
                                 @break
                             @case('correct')
                                 {{ $attempt->correct_count }}/{{ $attempt->total_questions }}
@@ -38,10 +37,8 @@
                 </div>
             @endforeach
         </dl>
-        @if ($bonus > 0)
-            <p>Em làm nhanh nên được cộng thêm {{ $bonus }}% điểm.</p>
-        @elseif ($bonus < 0 && $attempt->correct_count > 0)
-            <p>Em làm lâu hơn thời gian chuẩn nên bị trừ {{ abs($bonus) }}% điểm.</p>
+        @if ($attempt->time_penalty > 0 && $attempt->correct_count > 0)
+            <p>Em làm lâu hơn thời gian chuẩn nên bị trừ <x-points :value="$attempt->time_penalty" /> điểm.</p>
         @endif
     </div>
 

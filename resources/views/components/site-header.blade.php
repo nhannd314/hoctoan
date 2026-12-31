@@ -14,7 +14,10 @@
         </nav>
 
         @auth
-            <x-user-menu :user="auth()->user()" />
+            <div class="relative flex items-center gap-3 max-[400px]:gap-2">
+                <x-global-leaderboard :user="auth()->user()" />
+                <x-user-menu :user="auth()->user()" />
+            </div>
         @else
             <x-button outline class="max-[400px]:px-3 max-[400px]:text-[16px]" :href="route('login')">Đăng nhập</x-button>
         @endauth

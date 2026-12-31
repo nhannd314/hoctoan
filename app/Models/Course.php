@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Enums\UserRole;
 use App\Models\Concerns\HasPosition;
 use Database\Factories\CourseFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -105,13 +104,7 @@ class Course extends Model
      */
     public function leaderboard(int $limit): Collection
     {
-        return $this->pointTotals()
-            ->with('user:id,name')
-            ->havingRaw('SUM(score) > 0')
-            ->orderByDesc('points')
-            ->orderBy('user_id')
-            ->limit($limit)
-            ->get();
+        return LessonProgress::topStudents($this->publishedLessonIds(), $limit);
     }
 
     /**
@@ -121,7 +114,7 @@ class Course extends Model
      */
     public function pointTotalsAbove(float $points): SupportCollection
     {
-        return $this->pointTotals()
+        return LessonProgress::pointTotals($this->publishedLessonIds())
             ->havingRaw('ROUND(SUM(score) * 100) > ?', [(int) round($points * 100)])
             ->orderBy('points')
             ->get()
@@ -129,19 +122,11 @@ class Course extends Model
     }
 
     /**
-     * Sum the scores of each student over the published lessons. Admins do not compete.
-     *
-     * @return Builder<LessonProgress>
+     * @return Builder<Lesson>
      */
-    private function pointTotals(): Builder
+    private function publishedLessonIds(): Builder
     {
-        return LessonProgress::query()
-            ->select('user_id')
-            ->selectRaw('ROUND(SUM(score), 2) as points')
-            ->withCasts(['points' => 'float'])
-            ->whereIn('lesson_id', Lesson::published()->whereRelation('unit', 'course_id', $this->id)->select('id'))
-            ->whereRelation('user', 'role', UserRole::User)
-            ->groupBy('user_id');
+        return Lesson::published()->whereRelation('unit', 'course_id', $this->id)->select('id');
     }
 
     /**

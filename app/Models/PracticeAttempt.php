@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  */
 #[Fillable([
     'user_id', 'lesson_id', 'started_at', 'completed_at', 'duration_seconds', 'standard_seconds', 'correct_count',
-    'total_questions', 'time_bonus_percent', 'score',
+    'total_questions', 'time_penalty', 'score',
 ])]
 class PracticeAttempt extends Model
 {
@@ -24,9 +24,10 @@ class PracticeAttempt extends Model
     use HasFactory;
 
     /**
-     * The share of correct answers, in percent, that is needed to earn extra points for speed.
+     * The standard time of a practice grows with its number of questions. It is generous: the students are in primary
+     * school, and the time also covers reading the feedback between the questions.
      */
-    private const MIN_CORRECT_PERCENT_FOR_BONUS = 70;
+    private const SECONDS_PER_QUESTION = 30;
 
     /**
      * The model's default values for attributes.
@@ -35,7 +36,7 @@ class PracticeAttempt extends Model
      */
     protected $attributes = [
         'correct_count' => 0,
-        'time_bonus_percent' => 0,
+        'time_penalty' => 0,
     ];
 
     /**
@@ -84,12 +85,12 @@ class PracticeAttempt extends Model
                 'started_at' => $startedAt,
                 'completed_at' => now(),
                 'duration_seconds' => (int) $startedAt->diffInSeconds(now()),
-                'standard_seconds' => $lesson->standard_seconds,
+                'standard_seconds' => count($answers) * self::SECONDS_PER_QUESTION,
                 'correct_count' => count(array_filter(array_column($answers, 'is_correct'))),
                 'total_questions' => count($answers),
             ]);
-            $attempt->time_bonus_percent = $attempt->calculateTimeBonusPercent();
-            $attempt->score = round($attempt->correct_count * (100 + $attempt->time_bonus_percent) / 100, 2);
+            $attempt->time_penalty = $attempt->calculateTimePenalty();
+            $attempt->score = $attempt->calculateScore();
             $attempt->save();
 
             // An admin may have deleted a question after it was answered.
@@ -106,25 +107,28 @@ class PracticeAttempt extends Model
     }
 
     /**
-     * Compare the time taken with the standard time: within 10% of it the score stays as it is.
+     * The points taken off for being slow. Up to 120% of the standard time costs nothing, and speed earns nothing extra.
      */
-    private function calculateTimeBonusPercent(): int
+    private function calculateTimePenalty(): float
     {
-        if (! $this->standard_seconds) {
-            return 0;
-        }
-
         $timePercent = $this->duration_seconds * 100 / $this->standard_seconds;
-        $bonus = match (true) {
-            $timePercent <= 70 => 10,
-            $timePercent < 90 => 5,
-            $timePercent <= 110 => 0,
-            $timePercent <= 130 => -5,
-            default => -10,
-        };
-        $hasEnoughCorrect = $this->correct_count * 100 >= $this->total_questions * self::MIN_CORRECT_PERCENT_FOR_BONUS;
 
-        return $bonus > 0 && ! $hasEnoughCorrect ? 0 : $bonus;
+        return match (true) {
+            $timePercent <= 120 => 0.0,
+            $timePercent <= 150 => 0.5,
+            $timePercent <= 200 => 1.0,
+            default => 1.5,
+        };
+    }
+
+    /**
+     * The share of correct answers on a scale of 10, less the time penalty, with one decimal.
+     */
+    private function calculateScore(): float
+    {
+        $correctScore = round($this->correct_count * 10 / $this->total_questions, 1);
+
+        return max(0, round($correctScore - $this->time_penalty, 1));
     }
 
     /**
@@ -141,7 +145,7 @@ class PracticeAttempt extends Model
             'standard_seconds' => 'integer',
             'correct_count' => 'integer',
             'total_questions' => 'integer',
-            'time_bonus_percent' => 'integer',
+            'time_penalty' => 'float',
             'score' => 'float',
         ];
     }

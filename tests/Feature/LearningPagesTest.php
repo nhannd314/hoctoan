@@ -153,9 +153,8 @@ test('leaderboard ranks students by points in this course', function () {
         ->assertViewHas('results.rank', 3)
         ->assertSeeInOrder(['Bảo Ngọc', '150', 'Gia Huy', '90', 'Minh An (em)', '80', 'Thêm 11 điểm nữa là em lên hạng'])
         ->assertViewHas('results.nextRank', 2)
-        ->assertDontSee('Quản trị')
-        ->assertDontSee('Khóa khác')
-        ->assertDontSee('Chỉ bài nháp');
+        // The header's leaderboard over all courses also lists names, so only this course's one is checked.
+        ->assertViewHas('results.leaderboard', fn ($leaderboard) => $leaderboard->pluck('user.name')->all() === ['Bảo Ngọc', 'Gia Huy', 'Minh An']);
 });
 
 test('leaderboard shows the top five and the student below them', function () {

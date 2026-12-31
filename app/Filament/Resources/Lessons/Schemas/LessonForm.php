@@ -33,13 +33,6 @@ class LessonForm
                 Toggle::make('is_published')
                     ->label('Đăng bài học')
                     ->inline(false),
-                TextInput::make('standard_seconds')
-                    ->label('Thời gian ôn tập chuẩn')
-                    ->suffix('giây')
-                    ->helperText('Làm nhanh hơn được cộng điểm, chậm hơn bị trừ điểm. Để trống thì không tính.')
-                    ->integer()
-                    ->minValue(1)
-                    ->maxValue(36000),
                 RichEditor::make('content')
                     ->label('Nội dung')
                     ->fileAttachmentsDisk('public')

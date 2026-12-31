@@ -16,7 +16,7 @@ beforeEach(function () {
     $this->freezeSecond();
     $this->user = User::factory()->create();
     $this->actingAs($this->user);
-    $this->lesson = Lesson::factory()->create(['title' => 'Bảng nhân 8', 'standard_seconds' => 100]);
+    $this->lesson = Lesson::factory()->create(['title' => 'Bảng nhân 8']);
     $this->course = $this->lesson->unit->course;
     $this->choice = Question::factory()->for($this->lesson)->create(['content' => '<p>8 × 3 = ?</p>']);
     $this->fill = Question::factory()->for($this->lesson)->fill('9', 'chín')->create(['content' => '<p>8 × ___ = 72</p>', 'explanation' => 'Vì 72 : 8 = 9.']);
@@ -113,12 +113,13 @@ test('nothing is saved until the last answer', function () {
         ->assertOk()
         ->assertJson(['isCorrect' => true, 'correctAnswer' => '9', 'explanation' => 'Vì 72 : 8 = 9.', 'correctCount' => 2]);
 
-    expect(LessonProgress::sole())->percent->toBe(100)->score->toBe(2.2)->isDone()->toBeTrue()
+    expect(LessonProgress::sole())->percent->toBe(100)->score->toBe(10.0)->isDone()->toBeTrue()
         ->and(PracticeAttempt::sole()->answers()->count())->toBe(2);
     $this->get($response->json('resultUrl'))
         ->assertOk()
         ->assertSee('Tuyệt vời, em đúng hết!')
-        ->assertSeeInOrder(['2,2', '2/2', '00:50', 'cộng thêm 10% điểm', 'Về khóa học', 'Làm lại'])
+        ->assertSeeInOrder(['10', '/10', '2/2', '00:50', 'Về khóa học', 'Làm lại'])
+        ->assertDontSee('bị trừ')
         ->assertDontSee('Câu cần xem lại');
 });
 
@@ -168,7 +169,7 @@ test('the result lists the wrong answers and the points lost by being slow', fun
 
     $this->get(answer($this->fill, '<b>8</b>')->json('resultUrl'))
         ->assertSee('Em cố gắng lên nhé!')
-        ->assertSeeInOrder(['0,9', '1/2', '03:20', 'bị trừ 10% điểm', 'Câu cần xem lại', '8 × ___ = 72'])
+        ->assertSeeInOrder(['3,5', '/10', '1/2', '03:20', 'bị trừ 1,5 điểm', 'Câu cần xem lại', '8 × ___ = 72'])
         ->assertSeeText('Em trả lời <b>8</b>, đáp án là 9. Vì 72 : 8 = 9.')
         ->assertSeeInOrder(['text-danger">&lt;b&gt;8&lt;/b&gt;<', 'text-success">9<'], false)
         ->assertDontSee('8 × 3');

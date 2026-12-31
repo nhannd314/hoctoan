@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['unit_id', 'title', 'content', 'standard_seconds', 'position', 'is_published'])]
+#[Fillable(['unit_id', 'title', 'content', 'position', 'is_published'])]
 class Lesson extends Model
 {
     /** @use HasFactory<LessonFactory> */
@@ -89,7 +89,6 @@ class Lesson extends Model
     protected function casts(): array
     {
         return [
-            'standard_seconds' => 'integer',
             'position' => 'integer',
             'is_published' => 'boolean',
         ];
