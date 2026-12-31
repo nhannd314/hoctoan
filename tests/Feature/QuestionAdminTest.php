@@ -273,6 +273,22 @@ test('the list shows questions as text and says which have an image', function (
     questionsManager($this->lesson)->assertSee('3 < 5 ? [Hình]');
 });
 
+test('the list shows the pictures of a question and of its options', function () {
+    $disk = Storage::fake('public');
+    Question::factory()->for($this->lesson)->create([
+        'content' => '<p>Chọn</p><p><img src="https://example.com/tao.png"></p>',
+        'answers' => [
+            ['text' => 'Hình A', 'is_correct' => true, 'image' => 'questions/a.svg'],
+            ['text' => 'Hình B', 'is_correct' => false, 'image' => 'https://example.com/b.png'],
+        ],
+    ]);
+
+    questionsManager($this->lesson)
+        ->assertSeeHtml('src="https://example.com/tao.png"')
+        ->assertSeeHtml('src="'.url($disk->url('questions/a.svg')).'"')
+        ->assertSeeHtml('src="https://example.com/b.png"');
+});
+
 test('a question can be edited', function () {
     $question = Question::factory()->for($this->lesson)->fill('4')->create(['content' => '<p>2 + 2 = ___</p>']);
 

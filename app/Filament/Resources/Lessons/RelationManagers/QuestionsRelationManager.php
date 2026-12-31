@@ -13,6 +13,7 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -44,6 +45,17 @@ class QuestionsRelationManager extends RelationManager
                     ->label('Câu hỏi')
                     ->formatStateUsing(fn (Question $record): string => $record->summary())
                     ->searchable()
+                    ->wrap(),
+                ImageColumn::make('content_images')
+                    ->label('Hình câu hỏi')
+                    ->state(fn (Question $record): array => array_map(url(...), $record->contentImageUrls()))
+                    ->imageHeight(64)
+                    ->extraImgAttributes(['style' => 'width: auto; object-fit: contain; background: white']),
+                ImageColumn::make('option_images')
+                    ->label('Hình lựa chọn')
+                    ->state(fn (Question $record): array => array_map(url(...), $record->optionImageUrls()))
+                    ->imageHeight(48)
+                    ->extraImgAttributes(['style' => 'width: auto; object-fit: contain; background: white'])
                     ->wrap(),
                 TextColumn::make('type')
                     ->label('Loại')

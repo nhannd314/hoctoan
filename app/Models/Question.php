@@ -139,6 +139,28 @@ class Question extends Model
     }
 
     /**
+     * Get the links of the pictures in the content.
+     *
+     * @return list<string>
+     */
+    public function contentImageUrls(): array
+    {
+        preg_match_all('/<img\b[^>]*?\ssrc="([^"]+)"/', $this->renderedContent(), $matches);
+
+        return array_map(fn (string $url): string => html_entity_decode($url, ENT_QUOTES | ENT_HTML5), $matches[1]);
+    }
+
+    /**
+     * Get the links of the pictures of the options, in the order of the options.
+     *
+     * @return list<string>
+     */
+    public function optionImageUrls(): array
+    {
+        return array_map(self::imageUrl(...), array_values(array_filter(array_column($this->answers, 'image'))));
+    }
+
+    /**
      * Get the content as one line of text, for places that cannot show images.
      */
     public function summary(): string
