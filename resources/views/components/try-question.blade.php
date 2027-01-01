@@ -43,7 +43,7 @@
         </svg>
     @endif
 
-    <fieldset class="grid min-w-0 grid-cols-2 gap-3">
+    <fieldset class="grid min-w-0 grid-cols-2 gap-3 max-[600px]:grid-cols-1">
         <legend class="sr-only">{{ $question['question'] }}</legend>
         @foreach (array_combine(['A', 'B', 'C', 'D'], $question['options']) as $letter => $value)
             <label

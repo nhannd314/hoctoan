@@ -59,7 +59,7 @@
     </div>
 
     <template x-if="question.type === 'choice'">
-        <div role="radiogroup" aria-label="Chọn một đáp án" class="grid grid-cols-2 gap-3" :class="{ 'max-[600px]:grid-cols-1': question.options.some((option) => option.length > 10) }">
+        <div role="radiogroup" aria-label="Chọn một đáp án" class="grid grid-cols-2 gap-3 max-[600px]:grid-cols-1">
             <template x-for="(option, optionIndex) in question.options" :key="`${question.id}-${optionIndex}`">
                 <label
                     class="htp-answer min-h-20 text-[24px] max-[420px]:gap-2 max-[420px]:p-3 max-[420px]:text-[20px]"
