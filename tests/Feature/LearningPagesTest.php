@@ -123,7 +123,7 @@ test('course page continues at the first unfinished lesson and shows own progres
 
     $this->get(route('courses.show', $this->course))
         ->assertSeeInOrder(['Học tiếp', 'Chương 1, bài 2: So sánh số'])
-        ->assertSeeInOrder(['Đang học', '1/2 bài', 'Bài 1 · Đã xong · 90 điểm', '100%', 'Bài 2 · Đang học', '60%', '0/1 bài'])
+        ->assertSeeInOrder(['Đang học', '1/2 bài', '0 câu hỏi', 'Đã xong · 90 điểm', '100%', 'Đang học', '60%', '0/1 bài'])
         ->assertSeeInOrder(['53%', 'Đã xong 1/3 bài', '90 điểm/bài']);
 });
 
@@ -230,7 +230,8 @@ test('only admins get a button to edit the lesson', function () {
 
 test('lessons keep their number through the whole course on every page', function () {
     $this->get(route('courses.show', $this->course))
-        ->assertSeeInOrder(['Bài 1', 'Đếm đến 10', 'Bài 2', 'So sánh số', 'Bài 3', 'Cộng trong phạm vi 10']);
+        ->assertSeeInOrder(['>1</span>', 'Đếm đến 10', '>2</span>', 'So sánh số', '>3</span>', 'Cộng trong phạm vi 10'], false)
+        ->assertDontSee('Bài 1');
 
     $this->get(lessonUrl($this->course, $this->last))->assertSee('Chương 2: Phép cộng · Bài 3/3');
 });

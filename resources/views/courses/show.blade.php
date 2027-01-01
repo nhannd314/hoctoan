@@ -93,7 +93,7 @@
                             @if ($unit->description)
                                 <p class="text-ink-muted">{{ $unit->description }}</p>
                             @endif
-                            <ol class="flex flex-col gap-2">
+                            <ol class="flex flex-col gap-3">
                                 @foreach ($unit->lessons as $lesson)
                                     <li>
                                         <x-lesson-link
@@ -102,6 +102,7 @@
                                             :number="$lessons->search($lesson) + 1"
                                             :progress="$progress->get($lesson->id)"
                                             :current="$hasStarted && $lesson->is($nextLesson)"
+                                            :question-count="$lesson->questions_count"
                                         />
                                     </li>
                                 @endforeach

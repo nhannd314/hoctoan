@@ -7,7 +7,7 @@
 @endphp
 
 <div
-    {{ $attributes->class('fixed top-1/3 right-4 z-20') }}
+    {{ $attributes->class('fixed top-1/5 right-4 z-20') }}
     x-data="{ isOpen: false }"
     @click.outside="isOpen = false"
     @focusout="if ($event.relatedTarget && ! $root.contains($event.relatedTarget)) isOpen = false"
