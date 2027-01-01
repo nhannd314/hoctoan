@@ -171,13 +171,36 @@ test('leaderboard shows the top five and the student below them', function () {
         ->assertSeeInOrder(['Bảng xếp hạng', '7', 'Minh An (em)', '50']);
 });
 
-test('lesson page shows the same results sidebar as the course page', function () {
-    LessonProgress::factory()->for($this->user)->for($this->first)->done(90)->create();
-    LessonProgress::factory()->for(User::factory()->create(['name' => 'Bảo Ngọc']))->for($this->last)->done(100)->create();
+test('lesson page ranks students by their score in that lesson only', function () {
+    LessonProgress::factory()->for($this->user)->for($this->first)->done(9.5)->create();
+    LessonProgress::factory()->for($this->user)->for($this->last)->done(8)->create();
+    $leader = User::factory()->create(['name' => 'Bảo Ngọc']);
+    LessonProgress::factory()->for($leader)->for($this->first)->done(10)->create();
+    LessonProgress::factory()->for(User::factory()->create(['name' => 'Gia Huy']))->for($this->last)->done(10)->create();
+
+    $this->get(lessonUrl($this->course, $this->first))
+        ->assertOk()
+        ->assertViewHas('results.points', 9.5)
+        ->assertViewHas('results.rank', 2)
+        ->assertViewHas('results.leaderboard', fn ($leaderboard) => $leaderboard->pluck('points', 'user.name')->all() === ['Bảo Ngọc' => 10.0, 'Minh An' => 9.5])
+        ->assertSeeInOrder(['Đã xong 2/3 bài', 'Bảng xếp hạng bài này', 'Bảo Ngọc', '10', 'Minh An (em)', '9,5', 'Thêm 0,5 điểm nữa']);
+});
+
+test('lesson page has no points or rank before the student practises that lesson', function () {
+    LessonProgress::factory()->for($this->user)->for($this->first)->done(9)->create();
 
     $this->get(lessonUrl($this->course, $this->middle))
-        ->assertOk()
-        ->assertSeeInOrder(['Đã xong 1/3 bài', '90 điểm/bài', 'Bảng xếp hạng', 'Bảo Ngọc', '100', 'Minh An (em)', '90', 'Thêm 11 điểm nữa']);
+        ->assertSeeInOrder(['Đã xong 1/3 bài', 'Em chưa có điểm', 'Em chưa có hạng', 'Chưa có bạn nào có điểm.']);
+});
+
+test('practice page ranks students by their score in that lesson only', function () {
+    Question::factory()->for($this->first)->create();
+    LessonProgress::factory()->for($this->user)->for($this->first)->done(7)->create();
+    LessonProgress::factory()->for($this->last)->done(10)->create();
+
+    $this->get(route('courses.lessons.practice.create', [$this->course, $this->first]))
+        ->assertViewHas('results.rank', 1)
+        ->assertViewHas('results.leaderboard', fn ($leaderboard) => $leaderboard->pluck('user.name')->all() === ['Minh An']);
 });
 
 test('points and rank add up the scores of all lessons', function () {

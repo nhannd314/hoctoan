@@ -1,4 +1,5 @@
-@props(['course', 'user', 'results'])
+{{-- With a lesson, the points, rank and leaderboard in $results are about that lesson only. --}}
+@props(['course', 'user', 'results', 'lesson' => null])
 
 @php
     [
@@ -50,17 +51,17 @@
         <div>
             <h3 class="htp-text-label">Điểm số</h3>
             <p class="htp-text-heading-1 text-primary-text"><x-points :value="$points" /></p>
-            <p class="htp-text-caption text-ink-muted">@if ($points > 0) <x-points :value="$averageScore" /> điểm/bài @else Em chưa có điểm @endif</p>
+            <p class="htp-text-caption text-ink-muted">@if ($points > 0 && $lesson) trong bài này @elseif ($points > 0) <x-points :value="$averageScore" /> điểm/bài @else Em chưa có điểm @endif</p>
         </div>
         <div>
             <h3 class="htp-text-label">Thứ hạng</h3>
             <p class="htp-text-heading-1 text-primary-text">{{ $rank ?? '–' }}</p>
-            <p class="htp-text-caption text-ink-muted">{{ $rank ? 'trong khóa học' : 'Em chưa có hạng' }}</p>
+            <p class="htp-text-caption text-ink-muted">{{ $rank ? ($lesson ? 'trong bài này' : 'trong khóa học') : 'Em chưa có hạng' }}</p>
         </div>
     </div>
 
     <div class="px-3 py-6">
-        <h3 class="htp-text-label mx-3 mb-2">Bảng xếp hạng</h3>
+        <h3 class="htp-text-label mx-3 mb-2">{{ $lesson ? 'Bảng xếp hạng bài này' : 'Bảng xếp hạng' }}</h3>
         @if ($rows->isEmpty())
             <p class="mx-3 text-ink-muted">Chưa có bạn nào có điểm.</p>
         @else
@@ -75,7 +76,7 @@
             </ol>
         @endif
         @if ($nextRank)
-            <p class="htp-text-caption mx-3 mt-3 text-ink-muted">Thêm {{ $pointsToNextRank }} điểm nữa là em lên hạng&nbsp;{{ $nextRank }}.</p>
+            <p class="htp-text-caption mx-3 mt-3 text-ink-muted">Thêm <x-points :value="$pointsToNextRank" /> điểm nữa là em lên hạng&nbsp;{{ $nextRank }}.</p>
         @endif
     </div>
 </aside>

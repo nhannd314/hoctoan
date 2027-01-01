@@ -24,6 +24,6 @@
             @endif
         </div>
 
-        <x-course-results :course="$course" :user="auth()->user()" :results="$results" />
+        <x-course-results :course="$course" :lesson="$lesson" :user="auth()->user()" :results="$results" />
     </div>
 </x-layout>

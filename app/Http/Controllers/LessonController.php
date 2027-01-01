@@ -27,7 +27,7 @@ class LessonController extends Controller
             'hasQuestions' => $lesson->questions()->exists(),
             'previousLesson' => $lessons->get($index - 1),
             'nextLesson' => $lessons->get($index + 1),
-            'results' => $course->resultsFor($user, $user->progressIn($lessons)),
+            'results' => $course->resultsFor($user, $user->progressIn($lessons), $lesson),
         ]);
     }
 }

@@ -63,7 +63,7 @@ class PracticeController extends Controller
             'course' => $course,
             'lesson' => $lesson,
             ...$course->placeOf($lesson),
-            'results' => $course->resultsFor($user, $user->progressIn($lessons)),
+            'results' => $course->resultsFor($user, $user->progressIn($lessons), $lesson),
             ...$data,
         ]);
     }

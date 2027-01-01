@@ -70,17 +70,20 @@ class Course extends Model
     }
 
     /**
-     * Total a student's progress, points and rank over all lessons. Needs the published outline to be loaded.
+     * Total a student's progress over all lessons. Points, rank and leaderboard cover the whole course, or only the
+     * given lesson. Needs the published outline to be loaded.
      *
      * @param  Collection<int, LessonProgress>  $progress  The student's progress in the published lessons, by lesson id.
-     * @return array{percent: int, doneCount: int, total: int, points: float, averageScore: float, rank: int|null, nextRank: int|null, pointsToNextRank: int|null, leaderboard: Collection<int, LessonProgress>}
+     * @return array{percent: int, doneCount: int, total: int, points: float, averageScore: float, rank: int|null, nextRank: int|null, pointsToNextRank: int|float|null, leaderboard: Collection<int, LessonProgress>}
      */
-    public function resultsFor(User $user, Collection $progress): array
+    public function resultsFor(User $user, Collection $progress, ?Lesson $lesson = null): array
     {
         $lessons = $this->units->flatMap->lessons;
-        $points = round((float) $progress->sum('score'), 2);
-        $totalsAbove = $points > 0 && ! $user->isAdmin() ? $this->pointTotalsAbove($points) : null;
+        $rankedLessonIds = $lesson ? Lesson::query()->whereKey($lesson->id)->select('id') : $this->publishedLessonIds();
+        $points = round((float) ($lesson ? $progress->get($lesson->id)?->score : $progress->sum('score')), 2);
+        $totalsAbove = $points > 0 && ! $user->isAdmin() ? $this->pointTotalsAbove($rankedLessonIds, $points) : null;
         $nextTotal = $totalsAbove?->first();
+        $pointsToNextTotal = $nextTotal === null ? null : round($nextTotal - $points, 2);
 
         return [
             'percent' => LessonProgress::percentOf(
@@ -93,29 +96,21 @@ class Course extends Model
             'averageScore' => round($progress->whereNotNull('score')->avg('score') ?? 0, 1),
             'rank' => $totalsAbove === null ? null : $totalsAbove->count() + 1,
             'nextRank' => $nextTotal === null ? null : $totalsAbove->filter(fn (float $total): bool => $total > $nextTotal)->count() + 1,
-            'pointsToNextRank' => $nextTotal === null ? null : (int) floor(round($nextTotal - $points, 2)) + 1,
-            'leaderboard' => $this->leaderboard(self::LEADERBOARD_SIZE),
+            // A lesson's score has a maximum, so rounding up could ask for more points than there are.
+            'pointsToNextRank' => $pointsToNextTotal === null || $lesson ? $pointsToNextTotal : (int) floor($pointsToNextTotal) + 1,
+            'leaderboard' => LessonProgress::topStudents($rankedLessonIds, self::LEADERBOARD_SIZE),
         ];
     }
 
     /**
-     * Get the students with the most points in this course.
+     * Get the totals in the given lessons above the given number of points, closest first.
      *
-     * @return Collection<int, LessonProgress> Rows with a user_id, the summed points and the user.
-     */
-    public function leaderboard(int $limit): Collection
-    {
-        return LessonProgress::topStudents($this->publishedLessonIds(), $limit);
-    }
-
-    /**
-     * Get the totals above the given number of points, closest first.
-     *
+     * @param  Builder<Lesson>  $lessonIds  A query that selects the ids of the lessons.
      * @return SupportCollection<int, float>
      */
-    public function pointTotalsAbove(float $points): SupportCollection
+    private function pointTotalsAbove(Builder $lessonIds, float $points): SupportCollection
     {
-        return LessonProgress::pointTotals($this->publishedLessonIds())
+        return LessonProgress::pointTotals($lessonIds)
             ->havingRaw('ROUND(SUM(score) * 100) > ?', [(int) round($points * 100)])
             ->orderBy('points')
             ->get()
